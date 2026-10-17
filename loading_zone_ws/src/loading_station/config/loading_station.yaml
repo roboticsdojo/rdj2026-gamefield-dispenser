@@ -1,0 +1,25 @@
+loading_station:
+  ros__parameters:
+    # Stable name created by udev/99-loading-station.rules
+    # (falls back to /dev/ttyACM0 if you have not installed the rule)
+    serial_port: /dev/loading_station
+    baud: 115200
+
+    # Firmware command letter for station 1, 2, 3 (must match config.h CMD_SERVOx)
+    station_letters: ["q", "w", "e"]
+    capacity: 4              # compartments (pieces) per station
+    home_angle: 0            # angle sent to every servo when homing
+
+    # Timing (seconds)
+    settle_s: 1.0            # wait after each sweep so the piece can drop
+    inter_piece_delay_s: 0.3 # pause between pieces in a multi-piece goal
+    step_timeout_s: 2.0      # wait for the firmware reply to a command
+    reset_timeout_s: 3.0     # wait for the auto-reset after the last compartment
+    home_settle_s: 1.0
+    boot_timeout_s: 5.0      # wait for the READY banner after opening the port
+    busy_retries: 5          # retries when firmware answers ERR BUSY
+
+    home_on_connect: true
+    start_enabled: true
+    reconnect_period_s: 2.0
+    status_rate_hz: 2.0
