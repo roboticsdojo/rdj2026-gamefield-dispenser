@@ -12,7 +12,7 @@ def generate_launch_description():
         get_package_share_directory('loading_station'), 'config', 'loading_station.yaml')
 
     return LaunchDescription([
-        # Default is the udev symlink; override with serial_port:=/dev/ttyACM0 if needed
+        # Default is the udev symlink; override with serial_port:=/dev/ttyUSB0 if needed
         DeclareLaunchArgument('serial_port', default_value='/dev/loading_station'),
         Node(
             package='loading_station',
