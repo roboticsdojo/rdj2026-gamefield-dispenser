@@ -1,7 +1,6 @@
 loading_station:
   ros__parameters:
     # Stable name created by udev/99-loading-station.rules
-    # (falls back to /dev/ttyACM0 if you have not installed the rule)
     serial_port: /dev/loading_station
     baud: 115200
 
