@@ -1,0 +1,12 @@
+# Stable device name /dev/loading_station for the loading station Arduino Mega
+# (CH340 clone: vendor 1a86, model 7523, no USB serial number, so we match the USB port).
+#
+# Install:
+#   sudo cp 99-loading-station.rules /etc/udev/rules.d/
+#   sudo udevadm control --reload-rules && sudo udevadm trigger
+# then unplug and replug the Mega (always into the same USB port).
+#SUBSYSTEM=="tty", ENV{ID_VENDOR_ID}=="1a86", ENV{ID_MODEL_ID}=="7523", ENV{ID_PATH}=="platform-fd500000.pcie-pci-0000:01:00.0-usb-0:1.1:1.0", SYMLINK+="loading_station", GROUP="dialout", MODE="0660", ENV{ID_MM_DEVICE_IGNORE}="1"
+
+# Fallback if you do not care which port it is plugged into (only safe when no other
+# CH340 board is connected to this computer):
+SUBSYSTEM=="tty", ENV{ID_VENDOR_ID}=="1a86", ENV{ID_MODEL_ID}=="7523", SYMLINK+="loading_station", GROUP="dialout", MODE="0660", ENV{ID_MM_DEVICE_IGNORE}="1"
