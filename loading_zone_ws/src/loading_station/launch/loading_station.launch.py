@@ -22,3 +22,14 @@ def generate_launch_description():
             parameters=[config, {'serial_port': LaunchConfiguration('serial_port')}],
         ),
     ])
+
+#   ros2 interface show loading_station_interfaces/action/Dispense
+#   ros2 pkg executables loading_station 
+#   picocom -b 115200 --omap crlf --imap lfcrlf --echo /dev/loading_station
+
+
+#   ros2 launch loading_station loading_station.launch.py
+
+#   ros2 topic echo /gamefield/loading_station/status
+#   ros2 action send_goal /gamefield/loading_station/dispense \
+#  loading_station_interfaces/action/Dispense "{station_id: 1, count: 1}" --feedback
