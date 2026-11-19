@@ -8,8 +8,11 @@ Interface (all under /gamefield/loading_station):
   topic    state      std_msgs/msg/String
   topic    status     loading_station_interfaces/msg/StationStatus
 
-Arduino protocol: 'q' / 'w' / 'e' = step station 1/2/3 to its next compartment,
-'q0' = move servo straight to 0 (used for homing).
+Arduino protocol: 'q' / 'w' / 'e' = move station 1/2/3 to its next compartment
+angle (reply 'STEP q <n> <angle>'; after the last one the firmware returns to the
+start angle by itself and sends 'RESET q <angle>'),
+'qh' = go to the start angle and reset the step counter (used for homing; the
+angles themselves are tuned in the firmware config.h).
 """
 import threading
 import time
@@ -38,8 +41,7 @@ class LoadingStationNode(Node):
             'serial_port': '/dev/ttyACM0',
             'baud': 115200,
             'station_letters': ['q', 'w', 'e'],
-            'capacity': 4,
-            'home_angle': 0,
+            'capacity': 3,
             'settle_s': 1.0,
             'inter_piece_delay_s': 0.3,
             'step_timeout_s': 2.0,
@@ -58,7 +60,6 @@ class LoadingStationNode(Node):
 
         self._letters = [str(c).lower() for c in p('station_letters')]
         self._capacity = int(p('capacity'))
-        self._home_angle = int(p('home_angle'))
         self._settle = float(p('settle_s'))
         self._inter_piece = float(p('inter_piece_delay_s'))
         self._step_timeout = float(p('step_timeout_s'))
@@ -132,6 +133,9 @@ class LoadingStationNode(Node):
         return 'IDLE'
 
     def _remaining(self, idx: int) -> int:
+        # capacity 0 = pieces are not tracked; 255 means "not tracked"
+        if self._capacity <= 0:
+            return 255
         return max(0, self._capacity - self._dispensed[idx])
 
     def _publish(self):
@@ -176,8 +180,8 @@ class LoadingStationNode(Node):
         try:
             for letter in self._letters:
                 reply = self._command(
-                    f'{letter}{self._home_angle}',
-                    lambda l, c=letter: l.startswith(f'OK {c} ') or l.startswith('ERR'),
+                    f'{letter}h',
+                    lambda l, c=letter: l.startswith(f'HOME {c} ') or l.startswith('ERR'),
                     self._step_timeout)
                 if reply is None:
                     return False, f"no reply while homing station '{letter}'"
@@ -214,7 +218,7 @@ class LoadingStationNode(Node):
         except (IndexError, ValueError):
             return False, f'could not parse firmware reply: {reply}'
 
-        if step != self._dispensed[idx] + 1:
+        if self._capacity > 0 and step != self._dispensed[idx] + 1:
             self.get_logger().warning(
                 f'station {idx + 1}: firmware step {step} but expected '
                 f'{self._dispensed[idx] + 1}; trusting firmware')
@@ -222,7 +226,7 @@ class LoadingStationNode(Node):
 
         time.sleep(self._settle)  # let the piece drop
 
-        if step >= self._capacity:
+        if self._capacity > 0 and step >= self._capacity:
             done = self._link.wait_for(
                 lambda l, c=letter: l.startswith(f'RESET {c}'), self._reset_timeout)
             if done is None:
@@ -308,7 +312,7 @@ class LoadingStationNode(Node):
             return finish(False, 'station is disabled')
         if not self._link.is_open:
             return finish(False, 'serial not connected')
-        if self._remaining(idx) < count:
+        if self._capacity > 0 and self._remaining(idx) < count:
             return finish(False, f'station {idx + 1} has {self._remaining(idx)} piece(s) '
                                  f'left, {count} requested; refill, then call home/reset')
         if not self._op_lock.acquire(blocking=False):
@@ -325,7 +329,7 @@ class LoadingStationNode(Node):
                 if not self._enabled:
                     return finish(False, 'station disabled during dispense')
 
-                feedback(f'station {idx + 1}: sweeping compartment '
+                feedback(f'station {idx + 1}: moving to compartment '
                          f'{self._dispensed[idx] + 1} ({i + 1}/{count})')
                 ok, msg = self._dispense_one(idx)
                 if not ok:

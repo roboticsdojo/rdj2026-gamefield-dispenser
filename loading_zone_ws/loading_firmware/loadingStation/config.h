@@ -10,22 +10,32 @@
 #define SERVO2_PIN       10
 #define SERVO3_PIN       11
 
-// ---------- Angles ----------
+// ---------- Limits ----------
 #define SERVO_MIN_ANGLE  0
 #define SERVO_MAX_ANGLE  180
 
-// Angle each servo starts at, and returns to after the last compartment
-#define SERVO1_HOME      0
-#define SERVO2_HOME      0
-#define SERVO3_HOME      0
+// ======================= TUNING =======================
+// How to tune each servo from the serial monitor / picocom:
+//   q90   -> servo 1 straight to 90 degrees (w90 = servo 2, e90 = servo 3)
+//   Find the angle for the start position and for each compartment,
+//   write them below, re-upload, then check with the plain letter (q, w, e).
 
-// ---------- Compartment stepping ----------
-// Each plain command (q / w / e) moves the servo to the next angle below.
-// After the last one it waits SERVO_RESET_DELAY_MS, then returns to HOME.
-// Tune these angles to line up with your 4 compartments.
-#define SERVO_NUM_STEPS        4
-const int SERVO_STEP_ANGLES[SERVO_NUM_STEPS] = {45, 90, 135, 180};
-#define SERVO_RESET_DELAY_MS   800
+// Start angle per servo: power-up position, the position 'h' goes to, and
+// where the servo returns to after the last compartment.
+#define SERVO1_START_ANGLE   0
+#define SERVO2_START_ANGLE   0
+#define SERVO3_START_ANGLE   0
+
+// Compartment angles per servo, in the order they are visited.
+// One key press moves to the next angle; after the last one the servo waits
+// SERVO_RESET_DELAY_MS and returns to its start angle.
+#define SERVO_NUM_STEPS      3
+const int SERVO1_STEP_ANGLES[SERVO_NUM_STEPS] = {60, 120, 180};
+const int SERVO2_STEP_ANGLES[SERVO_NUM_STEPS] = {60, 120, 180};
+const int SERVO3_STEP_ANGLES[SERVO_NUM_STEPS] = {60, 120, 180};
+
+#define SERVO_RESET_DELAY_MS 800   // hold on the last compartment before returning
+// ======================================================
 
 // ---------- Command letters ----------
 #define CMD_SERVO1       'q'

@@ -3,8 +3,8 @@
 #include <Servo.h>
 
 static Servo         _servo;
-static int           _angle = SERVO2_HOME;
-static uint8_t       _step = 0;            // 0 = at home
+static int           _angle = SERVO2_START_ANGLE;
+static uint8_t       _step = 0;            // 0 = at the start angle
 static bool          _resetPending = false;
 static bool          _resetDone = false;
 static unsigned long _t0 = 0;
@@ -16,12 +16,18 @@ static void moveTo(int angle) {
 
 void servo2Begin() {
   _servo.attach(SERVO2_PIN);
-  moveTo(SERVO2_HOME);
+  moveTo(SERVO2_START_ANGLE);
   _step = 0;
 }
 
 void servo2Write(int angle) {
   moveTo(angle);
+  _step = 0;
+  _resetPending = false;
+}
+
+void servo2Home() {
+  moveTo(SERVO2_START_ANGLE);
   _step = 0;
   _resetPending = false;
 }
@@ -33,7 +39,7 @@ int servo2Angle() {
 int servo2Step() {
   if (_resetPending) return 0;             // still holding on the last compartment
   _step++;
-  moveTo(SERVO_STEP_ANGLES[_step - 1]);
+  moveTo(SERVO2_STEP_ANGLES[_step - 1]);
   if (_step >= SERVO_NUM_STEPS) {
     _resetPending = true;
     _t0 = millis();
@@ -43,7 +49,7 @@ int servo2Step() {
 
 void servo2Update() {
   if (_resetPending && millis() - _t0 >= SERVO_RESET_DELAY_MS) {
-    moveTo(SERVO2_HOME);
+    moveTo(SERVO2_START_ANGLE);
     _step = 0;
     _resetPending = false;
     _resetDone = true;

@@ -6,15 +6,22 @@ loading_station:
 
     # Firmware command letter for station 1, 2, 3 (must match config.h CMD_SERVOx)
     station_letters: ["q", "w", "e"]
-    capacity: 4              # compartments (pieces) per station
-    home_angle: 0            # angle sent to every servo when homing
+
+    # The start angle and every compartment angle are tuned per servo in the firmware
+    # (loadingStation/config.h). Homing sends '<letter>h', so no angles live here.
+
+    # Pieces (compartments) per station; must equal SERVO_NUM_STEPS in config.h.
+    # 0 = not tracked (remaining is reported as 255).
+    # After the last piece the station refuses goals until you refill and call home/reset.
+    capacity: 3
 
     # Timing (seconds)
-    settle_s: 1.0            # wait after each sweep so the piece can drop
+    settle_s: 1.0            # pause after each move so the piece can drop
     inter_piece_delay_s: 0.3 # pause between pieces in a multi-piece goal
-    step_timeout_s: 2.0      # wait for the firmware reply to a command
-    reset_timeout_s: 3.0     # wait for the auto-reset after the last compartment
-    home_settle_s: 1.0
+    step_timeout_s: 2.0      # wait for the firmware reply (STEP ...) to a command
+    reset_timeout_s: 3.0     # wait for RESET after the last compartment
+                             # (must exceed SERVO_RESET_DELAY_MS in config.h)
+    home_settle_s: 1.0       # pause after homing so the servos reach the start angle
     boot_timeout_s: 5.0      # wait for the READY banner after opening the port
     busy_retries: 5          # retries when firmware answers ERR BUSY
 

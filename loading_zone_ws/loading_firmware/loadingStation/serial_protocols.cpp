@@ -27,8 +27,9 @@ static void replyStep(char cmd, int step, int angle) {
   Serial.println(angle);
 }
 
-static void replyOk(char cmd, int angle) {
-  Serial.print(F("OK "));
+static void replyAngle(const __FlashStringHelper* tag, char cmd, int angle) {
+  Serial.print(tag);
+  Serial.print(' ');
   Serial.print(cmd);
   Serial.print(' ');
   Serial.println(angle);
@@ -52,7 +53,17 @@ static void handleLine(char* line) {
     return;
   }
 
-  // Letter + number: manual angle
+  // Letter + 'h': go to the start angle
+  if ((arg[0] == 'h' || arg[0] == 'H') && arg[1] == '\0') {
+    int angle;
+    if      (cmd == CMD_SERVO1) { servo1Home(); angle = servo1Angle(); }
+    else if (cmd == CMD_SERVO2) { servo2Home(); angle = servo2Angle(); }
+    else                        { servo3Home(); angle = servo3Angle(); }
+    replyAngle(F("HOME"), cmd, angle);
+    return;
+  }
+
+  // Letter + number: manual angle (tuning)
   for (char* p = arg; *p; ++p) {
     if (!isDigit(*p)) { Serial.println(F("ERR BAD_ARGS")); return; }
   }
@@ -62,7 +73,7 @@ static void handleLine(char* line) {
   else if (cmd == CMD_SERVO2) servo2Write(angle);
   else                        servo3Write(angle);
 
-  replyOk(cmd, angle);
+  replyAngle(F("OK"), cmd, angle);
 }
 
 void serialProtocolUpdate() {
@@ -82,8 +93,8 @@ void serialProtocolUpdate() {
     }
   }
 
-  // async notice when a servo has finished returning to zero
-  if (servo1ResetDone()) { Serial.print(F("RESET ")); Serial.print(CMD_SERVO1); Serial.println(F(" 0")); }
-  if (servo2ResetDone()) { Serial.print(F("RESET ")); Serial.print(CMD_SERVO2); Serial.println(F(" 0")); }
-  if (servo3ResetDone()) { Serial.print(F("RESET ")); Serial.print(CMD_SERVO3); Serial.println(F(" 0")); }
+  // async notice when a servo has returned to its start angle
+  if (servo1ResetDone()) replyAngle(F("RESET"), CMD_SERVO1, servo1Angle());
+  if (servo2ResetDone()) replyAngle(F("RESET"), CMD_SERVO2, servo2Angle());
+  if (servo3ResetDone()) replyAngle(F("RESET"), CMD_SERVO3, servo3Angle());
 }
