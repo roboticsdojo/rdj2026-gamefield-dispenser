@@ -10,32 +10,33 @@
 #define SERVO2_PIN       10
 #define SERVO3_PIN       11
 
+// ---------- Potentiometer pins (analog inputs on the Mega) ----------
+// Wire each pot: one outer leg to 5V, other outer leg to GND, middle leg (wiper) to the pin.
+#define POT1_PIN         A0      // controls servo 1 (q)
+#define POT2_PIN         A1      // controls servo 2 (w)
+#define POT3_PIN         A2      // controls servo 3 (e)
+
 // ---------- Limits ----------
 #define SERVO_MIN_ANGLE  0
 #define SERVO_MAX_ANGLE  180
 
-// ======================= TUNING =======================
-// How to tune each servo from the serial monitor / picocom:
-//   q90   -> servo 1 straight to 90 degrees (w90 = servo 2, e90 = servo 3)
-//   Find the angle for the start position and for each compartment,
-//   write them below, re-upload, then check with the plain letter (q, w, e).
+// ---------- Pot tuning ----------
+// 1 = pots drive the servos from power-up, 0 = pots ignored until you type 'p'.
+// Keep 0 for the real dispenser (and whenever the pots are not wired: floating
+// analog pins read noise and would make the servos twitch).
+#define POT_TUNING_DEFAULT      0
+#define POT_DEADBAND            8     // ADC counts (of 1023) a pot must move before it counts
+#define POT_PRINT_INTERVAL_MS   150   // max rate of "POT q 87" lines while turning a pot
+#define ADC_MAX                 1023
 
-// Start angle per servo: power-up position, the position 'h' goes to, and
-// where the servo returns to after the last compartment.
-#define SERVO1_START_ANGLE   0
-#define SERVO2_START_ANGLE   0
-#define SERVO3_START_ANGLE   0
-
-// Compartment angles per servo, in the order they are visited.
-// One key press moves to the next angle; after the last one the servo waits
-// SERVO_RESET_DELAY_MS and returns to its start angle.
+// Compartments per servo. If you change this, change the number of values in
+// each *_STEP_ANGLES array in tuned_angles.h to match.
 #define SERVO_NUM_STEPS      3
-const int SERVO1_STEP_ANGLES[SERVO_NUM_STEPS] = {60, 120, 180};
-const int SERVO2_STEP_ANGLES[SERVO_NUM_STEPS] = {60, 120, 180};
-const int SERVO3_STEP_ANGLES[SERVO_NUM_STEPS] = {60, 120, 180};
 
 #define SERVO_RESET_DELAY_MS 800   // hold on the last compartment before returning
-// ======================================================
+
+// Start + compartment angles live in their own file so you can paste into it.
+#include "tuned_angles.h"
 
 // ---------- Command letters ----------
 #define CMD_SERVO1       'q'

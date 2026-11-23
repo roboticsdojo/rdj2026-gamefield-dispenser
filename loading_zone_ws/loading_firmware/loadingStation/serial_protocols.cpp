@@ -3,6 +3,7 @@
 #include "servo1.h"
 #include "servo2.h"
 #include "servo3.h"
+#include "tune.h"
 
 static char    _buf[SERIAL_BUF_SIZE];
 static uint8_t _len = 0;
@@ -35,9 +36,33 @@ static void replyAngle(const __FlashStringHelper* tag, char cmd, int angle) {
   Serial.println(angle);
 }
 
+static int servoIndex(char cmd) {
+  return (cmd == CMD_SERVO1) ? 0 : (cmd == CMD_SERVO2) ? 1 : 2;
+}
+
+static int servoAngleOf(char cmd) {
+  if (cmd == CMD_SERVO1) return servo1Angle();
+  if (cmd == CMD_SERVO2) return servo2Angle();
+  return servo3Angle();
+}
+
 static void handleLine(char* line) {
   char cmd = tolower(line[0]);
   char* arg = line + 1;
+
+  // Tuning helpers that are not tied to one servo
+  if (cmd == 'd' && *arg == '\0') { tuneDump(); return; }
+  if (cmd == 'p' && *arg == '\0') {
+    tuneSetPots(!tunePotsOn());
+    Serial.println(tunePotsOn() ? F("POT ON") : F("POT OFF"));
+    return;
+  }
+  if (cmd == '?' && *arg == '\0') {
+    replyAngle(F("ANGLE"), CMD_SERVO1, servo1Angle());
+    replyAngle(F("ANGLE"), CMD_SERVO2, servo2Angle());
+    replyAngle(F("ANGLE"), CMD_SERVO3, servo3Angle());
+    return;
+  }
 
   if (cmd != CMD_SERVO1 && cmd != CMD_SERVO2 && cmd != CMD_SERVO3) {
     Serial.println(F("ERR UNKNOWN_CMD"));
@@ -60,6 +85,31 @@ static void handleLine(char* line) {
     else if (cmd == CMD_SERVO2) { servo2Home(); angle = servo2Angle(); }
     else                        { servo3Home(); angle = servo3Angle(); }
     replyAngle(F("HOME"), cmd, angle);
+    return;
+  }
+
+  // Letter + 'm' (+ optional slot digit): record the current angle for pasting later
+  if (arg[0] == 'm' || arg[0] == 'M') {
+    int slot = -1;
+    if (arg[1] != '\0') {
+      if (!isDigit(arg[1]) || arg[2] != '\0') { Serial.println(F("ERR BAD_ARGS")); return; }
+      slot = arg[1] - '0';
+    }
+    int angle = servoAngleOf(cmd);
+    int used = tuneMark(servoIndex(cmd), slot, angle);
+    if (used == -1) {
+      Serial.print(F("ERR FULL "));
+      Serial.println(cmd);
+    } else if (used == -2) {
+      Serial.println(F("ERR BAD_SLOT"));
+    } else {
+      Serial.print(F("MARK "));
+      Serial.print(cmd);
+      Serial.print(' ');
+      Serial.print(used);
+      Serial.print(' ');
+      Serial.println(angle);
+    }
     return;
   }
 
