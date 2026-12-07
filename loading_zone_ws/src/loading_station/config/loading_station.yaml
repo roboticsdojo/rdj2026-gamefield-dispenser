@@ -1,0 +1,31 @@
+loading_station:
+  ros__parameters:
+    # Stable name created by udev/99-loading-station.rules
+    serial_port: /dev/loading_station
+    baud: 115200
+
+    # Firmware command letter for station 1, 2, 3 (must match config.h CMD_SERVOx)
+    station_letters: ["q", "w", "e"]
+
+    # The start angle and every compartment angle are tuned per servo in the firmware
+    # (loadingStation/config.h). Homing sends '<letter>h', so no angles live here.
+
+    # Pieces (compartments) per station; must equal SERVO_NUM_STEPS in config.h.
+    # 0 = not tracked (remaining is reported as 255).
+    # After the last piece the station refuses goals until you refill and call home/reset.
+    capacity: 3
+
+    # Timing (seconds)
+    settle_s: 1.0            # pause after each move so the piece can drop
+    inter_piece_delay_s: 0.3 # pause between pieces in a multi-piece goal
+    step_timeout_s: 2.0      # wait for the firmware reply (STEP ...) to a command
+    reset_timeout_s: 3.0     # wait for RESET after the last compartment
+                             # (must exceed SERVO_RESET_DELAY_MS in config.h)
+    home_settle_s: 1.0       # pause after homing so the servos reach the start angle
+    boot_timeout_s: 5.0      # wait for the READY banner after opening the port
+    busy_retries: 5          # retries when firmware answers ERR BUSY
+
+    home_on_connect: true
+    start_enabled: true
+    reconnect_period_s: 2.0
+    status_rate_hz: 2.0
